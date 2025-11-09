@@ -1,0 +1,76 @@
+EasyAccess - Deployment em Nuvem com Docker e .NET
+O EasyAccess é uma plataforma que implementa Compliance e Qualidade (QA) na gestão de condomínios. Este repositório foca na estrutura de DevOps, utilizando a Clean Architecture em .NET para demonstrar um deployment automatizado e conteinerizado em um ambiente de Nuvem (IaaS).
+
+1. Visão Geral e Arquitetura
+O objetivo principal desta entrega é o Deployment Funcional da API que implementa:
+
+Regras de Negócio: Sorteio pseudo aleatório de áreas comuns e cobrança progressiva de vagas.
+
+Arquitetura: Clean Architecture (separação em Domínio, Aplicação, Infraestrutura e API).
+
+Infraestrutura: Contêineres Docker (com imagem alpine e usuário sem privilégios) orquestrados pelo Docker Compose na Nuvem (Ubuntu VM).
+
+2. Arquivos de Deployment (Itens Obrigatórios)
+Este diretório contém os arquivos essenciais para o deployment e construção da imagem:
+
+Dockerfile: A receita multi-stage que compila o código .NET 8.0 e cria a imagem leve da API (easyaccess-api) e aplica o requisito de segurança (USER appuser).
+
+docker-compose.yml: Orquestra os dois serviços: a API e o Banco de Dados simulado (usando a imagem mcr.microsoft.com/mssql/server).
+
+3. Instruções de Deployment e Testes (FASE 2 e 3)
+Para executar a solução na sua VM na Nuvem, siga os passos abaixo.
+
+3.1. Pré-requisitos na VM (Provisionamento concluído)
+Uma Máquina Virtual (VM) Linux (Ubuntu) com acesso via SSH.
+
+Docker Engine e Docker Compose instalados e configurados (usuário devopsadmin no grupo docker).
+
+3.2. Sequência de Deploy
+Clonar/Transferir: O código-fonte completo (incluindo todas as pastas EasyAccess.*) deve ser transferido para a VM (Ex: usando scp).
+
+Navegar: Acesse o diretório onde estão os arquivos Dockerfile e docker-compose.yml (Ex: cd easyaccess_project).
+
+Build e Run (Deployment em Background):
+
+Bash
+
+docker compose up -d --build
+(O parâmetro -d garante que os serviços rodem em background.)
+
+3.3. Teste de Persistência (Validação Funcional)
+Use um cliente HTTP (Postman/cURL) para testar o endpoint da API que salva dados no Banco de Dados (container db).
+
+Verificação de Serviço:
+
+Bash
+
+docker ps
+(Confirme que os containers easyaccess_project-api-1 e easyaccess_project-db-1 estão Up)
+
+Endpoint de Teste:
+
+URL: http://<IP_PÚBLICO_DA_SUA_VM>:8080/api/vagas
+
+Método: POST
+
+JSON de Exemplo:
+
+JSON
+
+{
+  "moradorId": 1,
+  "dataInicio": "2025-11-10T10:00:00",
+  "dataFim": "2025-11-10T14:00:00",
+  "placaVeiculo": "ABC-1234"
+}
+Resultado Esperado: Código de Status 200 OK ou 201 Created (confirma que a API está ativa e o dado foi persistido no Banco de Dados).
+
+4. Desligamento (Gestão de Recursos)
+Para parar os containers e remover os recursos da Nuvem de forma limpa:
+
+Parar Containers:
+
+Bash
+
+docker compose down
+Deletar VM: Exclua o Grupo de Recursos no Portal da Nuvem (obrigatório para provar a gestão de custos).

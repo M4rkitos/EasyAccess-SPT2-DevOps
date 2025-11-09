@@ -1,0 +1,22 @@
+# Estágio 1: Build (Compilação do código .NET)
+FROM mcr.microsoft.com/dotnet/sdk:8.0-alpine AS build
+WORKDIR /src
+
+# Copia todos os arquivos do projeto para o container
+COPY . .
+
+# Restaura e Publica a API. O Docker procura o arquivo .csproj dentro de EasyAccess.Api
+RUN dotnet restore
+RUN dotnet publish "EasyAccess.Api/EasyAccess.Api.csproj" -c Release -o /app/publish
+
+# Estágio 2: Runtime (Execução da aplicação)
+FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS final
+WORKDIR /app
+COPY --from=publish /app/publish .
+
+# Requisito de Segurança: Usar usuário sem privilégios
+RUN adduser -D appuser
+USER appuser
+
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "EasyAccess.Api.dll"]
